@@ -305,6 +305,7 @@ pub(crate) fn open_main_window_with_config(
             appears_transparent: true,
             traffic_light_position: Some(gpui::point(px(9.0), px(9.0))),
         }),
+        app_id: Some("jshell".to_string()),
         ..WindowOptions::default()
     };
 

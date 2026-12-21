@@ -1033,6 +1033,11 @@ impl Ashell {
             }
         }
 
+        // On Linux the startup theme (including the system colour scheme) was
+        // applied before the native window existed. Re-syncing here would read
+        // GPUI's initial Light window appearance before the portal response
+        // arrives and reintroduce the startup light flash.
+        #[cfg(not(target_os = "linux"))]
         this.apply_theme_preferences(window, cx);
         // this.open_local(cx);
         this.start_event_pump(window, cx);

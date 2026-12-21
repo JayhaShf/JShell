@@ -962,11 +962,22 @@ impl Ashell {
                                                         )
                                                         .child(
                                                             v_flex()
+                                                                .flex_1()
                                                                 .min_w(px(0.))
                                                                 .gap_1()
-                                                                .child(div().text_sm().child(session.name.clone()))
                                                                 .child(
                                                                     div()
+                                                                        .w_full()
+                                                                        .min_w(px(0.))
+                                                                        .truncate()
+                                                                        .text_sm()
+                                                                        .child(session.name.clone()),
+                                                                )
+                                                                .child(
+                                                                    div()
+                                                                        .w_full()
+                                                                        .min_w(px(0.))
+                                                                        .truncate()
                                                                         .text_size(rems(0.75))
                                                                         .text_color(cx.theme().muted_foreground)
                                                                         .child(detail),
@@ -1211,9 +1222,14 @@ impl Ashell {
                                                     )
                                                     .child(
                                                         v_flex()
+                                                            .w_full()
+                                                            .min_w(px(0.))
                                                             .gap_1()
                                                             .child(
                                                                 div()
+                                                                    .w_full()
+                                                                    .min_w(px(0.))
+                                                                    .truncate()
                                                                     .text_size(rems(1.0))
                                                                     .font_weight(
                                                                         FontWeight::SEMIBOLD,
@@ -1222,6 +1238,9 @@ impl Ashell {
                                                             )
                                                             .child(
                                                                 div()
+                                                                    .w_full()
+                                                                    .min_w(px(0.))
+                                                                    .truncate()
                                                                     .text_size(rems(0.917))
                                                                     .text_color(
                                                                         _cx.theme()

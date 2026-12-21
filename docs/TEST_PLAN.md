@@ -124,7 +124,7 @@
 |---|---|---|
 | Windows | 10 / 11（x86_64） | 自定义标题栏与窗口控制、托盘左键恢复、命名管道单实例、`windows_subsystem` 无控制台、任务栏/开始菜单行为 |
 | macOS | aarch64 / x86_64（ad-hoc 签名） | 红绿灯定位、`QuitMode::LastWindowClosed`、登录 shell 环境变量同步（代理变量）、NSStatusItem 托盘、Gatekeeper 提示（文档化） |
-| Linux | X11（GNOME/KDE）、Wayland（GNOME/KDE） | GTK 托盘创建、appindicator 左键无响应（已知限制，菜单代替）、Wayland 最小化被忽略（GNOME，安全回退）、glibc 基线（ubuntu-22.04 构建产物） |
+| Linux | X11（GNOME/KDE）、Wayland（GNOME/KDE）、Wayland（Niri/DMS） | ksni/StatusNotifierItem 托盘创建、左键激活/恢复窗口（Niri/DMS 已实测）、Wayland 最小化被忽略（GNOME，安全回退）、glibc 基线（ubuntu-22.04 构建产物） |
 
 **专项**：
 - C-001 旧版 `ashell` 配置迁移：`~/.config/ashell/sessions.json` → 迁移后删除源（[A] 迁移测试）
@@ -192,7 +192,7 @@
 | U-002 | 会话/设置/传输对话框：Tab 顺序、必填校验提示 | 键盘可完成全流程 |
 | U-003 | 窄窗口 960×700 布局无遮挡、可滚动 | 功能可达（beta.2 已验，回归确认） |
 | U-004 | 标签颜色/状态语义（终端/文档/系统、连接/保存/错误） | 状态一眼可辨 |
-| U-005 | 托盘可发现性：Windows/macOS 左键恢复；Linux 菜单显示/隐藏（左键为上游限制） | 行为与文档一致 |
+| U-005 | 托盘可发现性：Windows/macOS/Linux 左键恢复窗口；Linux 菜单显示/隐藏 | 行为与文档一致 |
 | U-006 | 中英文文案完整、术语一致（缺键由自动化拦截） | 无键名回退显示 |
 | U-007 | 错误提示可读可行动（连接失败、保存冲突、同步冲突） | 提示含下一步动作 |
 

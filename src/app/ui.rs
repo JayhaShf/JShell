@@ -1976,6 +1976,7 @@ impl Ashell {
                                                                             )
                                                                             .child(
                                                                                 div()
+                                                                                    .min_w(px(0.))
                                                                                     .text_size(rems(0.667))
                                                                                     .text_color(cx.theme().muted_foreground)
                                                                                     .truncate()
@@ -2050,9 +2051,11 @@ impl Ashell {
                                                 .id(("saved-connect", ix))
                                                 .relative()
                                                 .w_full()
-                                                .h(px(40.))
+                                                .min_h(px(40.))
                                                 .px_2()
+                                                .py_1()
                                                 .rounded(px(5.))
+                                                .overflow_hidden()
                                                 .bg(if is_active {
                                                     cx.theme().secondary
                                                 } else {
@@ -2275,9 +2278,14 @@ impl Ashell {
                                                 })
                                                 .child(
                                                     v_flex()
+                                                        .w_full()
+                                                        .min_w(px(0.))
                                                         .gap_1()
                                                         .child(
                                                             div()
+                                                                .w_full()
+                                                                .min_w(px(0.))
+                                                                .truncate()
                                                                 .text_size(rems(0.875))
                                                                 .font_weight(FontWeight::SEMIBOLD)
                                                                 .text_color(cx.theme().foreground)
@@ -2285,6 +2293,9 @@ impl Ashell {
                                                         )
                                                         .child(
                                                             div()
+                                                                .w_full()
+                                                                .min_w(px(0.))
+                                                                .truncate()
                                                                 .text_size(rems(0.75))
                                                                 .text_color(cx.theme().muted_foreground)
                                                                 .child(detail),

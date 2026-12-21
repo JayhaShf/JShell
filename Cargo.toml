@@ -78,7 +78,6 @@ rustls-native-certs = "=0.8.4"
 sha1 = "0.10"
 sha2 = "0.10"
 tokio-rustls = { version = "=0.26.4", default-features = false, features = ["ring", "tls12"] }
-tray-icon = { version = "0.24", default-features = false, features = ["gtk"] }
 interprocess = "2.4"
 signal-hook = "0.4"
 
@@ -98,10 +97,14 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = "0.18"
+ksni = { version = "0.3.9", default-features = false, features = ["async-io", "blocking"] }
+zbus = "5"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tray-icon = { version = "0.24", default-features = false, features = ["gtk"] }
 
 [patch.crates-io]
-metal = { git = "https://github.com/JayhaShf/metal-rs.git", rev = "d7512f0ac9d4b3b53a2677ebdaec3aaffe0908f7" }
+metal = { git = "https://github.com/gfx-rs/metal-rs.git", rev = "d7512f0ac9d4b3b53a2677ebdaec3aaffe0908f7" }
 rav1e = { git = "https://github.com/JayhaShf/rav1e.git", rev = "6793853eb18fde2425aeab927fc3449268a41cbb" }
 xcb = { git = "https://github.com/rust-x-bindings/rust-xcb", rev = "ae3b2cd080e78173223038ccbebdc644eaf4a9ad" }
 
@@ -112,7 +115,7 @@ license-file = ["LICENSE"]
 extended-description = "A GPUI Component based SSH and local terminal client"
 section = "terminal"
 priority = "optional"
-depends = "$auto, libayatana-appindicator3-1"
+depends = "$auto"
 assets = [
     ["target/release/jshell", "usr/bin/", "755"],
     ["assets/jshell.desktop", "usr/share/applications/", "644"],

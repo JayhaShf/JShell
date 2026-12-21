@@ -53,7 +53,21 @@ JShell 是一个使用 Rust、GPUI 与 `alacritty_terminal` 构建的桌面终�
 - Linux：`jshell-<版本>-linux-x86_64.tar.gz`
 - macOS：`jshell-<版本>-macos-aarch64.zip` 或 `jshell-<版本>-macos-x86_64.zip`
 
-Linux 预编译包以 Ubuntu 22.04 为兼容基线，需要 `glibc 2.35` 或更高版本，以及 GTK 3、Ayatana AppIndicator 3、XCB、xkbcommon/xkbcommon-x11、Wayland 和 OpenGL 运行库。不同发行版的软件包名称可能不同；低于该 glibc 基线的系统请从源码构建。
+Linux 预编译包以 Ubuntu 22.04 为兼容基线，需要 `glibc 2.35` 或更高版本，以及 XCB、xkbcommon/xkbcommon-x11、Wayland、D-Bus 会话总线（系统托盘通过 StatusNotifierItem 提供）和 OpenGL 运行库。不同发行版的软件包名称可能不同；低于该 glibc 基线的系统请从源码构建。
+
+Linux 可直接使用安装脚本安装最新 Release（默认用户级安装到 `~/.local`）：
+
+```bash
+./scripts/install-linux.sh                  # 最新版，安装到 ~/.local
+./scripts/install-linux.sh --system         # 安装到 /usr/local（必要时使用 sudo）
+./scripts/install-linux.sh --version v1.0.1 # 指定 Release 版本
+./scripts/install-linux.sh --install-deps   # 缺失运行库时调用 pacman/apt/dnf/zypper 安装
+./scripts/install-linux.sh --archive ./jshell-v1.0.1-linux-x86_64.tar.gz
+./scripts/install-linux.sh --build          # 从当前源码构建并安装
+./scripts/install-linux.sh --help           # 查看全部参数
+```
+
+脚本会下载并校验 `SHA256SUMS`，安装二进制、桌面入口、图标和许可证，并在安装前检查运行库依赖；`--install-deps` 可按检测到的包管理器安装缺失依赖。Arch 用户也可使用仓库内 `packaging/arch/PKGBUILD` 执行 `makepkg -si` 构建系统软件包。
 
 每个发布包都随附项目的 GPL-3.0-or-later 许可证、内嵌 Noto CJK 字体的 OFL-1.1 许可证及字体来源说明。
 

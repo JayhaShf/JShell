@@ -32,7 +32,21 @@ Prebuilt archives are published on [GitHub Releases](https://github.com/JayhaShf
 - `jshell-<version>-macos-aarch64.zip`
 - `jshell-<version>-macos-x86_64.zip`
 
-The prebuilt Linux archive targets Ubuntu 22.04 compatibility and requires glibc 2.35 or newer together with the GTK 3, Ayatana AppIndicator 3, XCB, xkbcommon/xkbcommon-x11, Wayland, and OpenGL runtime libraries. Package names vary by distribution; build from source on systems below that glibc baseline.
+The prebuilt Linux archive targets Ubuntu 22.04 compatibility and requires glibc 2.35 or newer together with the XCB, xkbcommon/xkbcommon-x11, Wayland, D-Bus session bus (the system tray uses StatusNotifierItem), and OpenGL runtime libraries. Package names vary by distribution; build from source on systems below that glibc baseline.
+
+Use the Linux install script to install the latest Release (user-level under `~/.local` by default):
+
+```bash
+./scripts/install-linux.sh                  # latest release into ~/.local
+./scripts/install-linux.sh --system         # install into /usr/local (uses sudo if needed)
+./scripts/install-linux.sh --version v1.0.1 # install a specific release tag
+./scripts/install-linux.sh --install-deps   # install missing runtime packages via pacman/apt/dnf/zypper
+./scripts/install-linux.sh --archive ./jshell-v1.0.1-linux-x86_64.tar.gz
+./scripts/install-linux.sh --build          # build this checkout and install
+./scripts/install-linux.sh --help           # list all options
+```
+
+The script verifies `SHA256SUMS`, installs the binary, desktop entry, icon, and licenses, and checks runtime shared libraries before installing; `--install-deps` installs missing dependencies with the detected package manager. Arch users can also build the system package with `packaging/arch/PKGBUILD` via `makepkg -si`.
 
 Every release archive includes the project GPL-3.0-or-later license, the OFL-1.1 license for the embedded Noto CJK fonts, and the font source notice.
 

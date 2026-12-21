@@ -28,7 +28,7 @@
 | O-004 | cargo-deny 许可证合规 | GPL-3.0 项目依赖多，补 license 检查 |
 | O-005 | fork 依赖安全跟踪 | gpui/russh/alacritty 均为 fork，cargo audit 覆盖不到 fork 内部改动；建立上游补丁跟踪流程 |
 | O-006 | 发布工程 | Windows 代码签名（SmartScreen 提示）、macOS 公证（现 ad-hoc）；发布审计清单模板化 |
-| O-007 | 托盘后端迁移评估 | GTK3 链停维护（已豁免）；长期评估 ksni 替代 |
+| O-007 | 托盘后端迁移评估 | ✅ Linux 托盘已迁移到 ksni（zbus），移除 Linux 侧 GTK3/libappindicator 依赖；左键激活与隐藏窗口恢复已在 Niri/DMS 实测 |
 | O-008 | i18n 硬编码文案扫描 | 键对齐已自动化；补硬编码字符串检测 |
 | O-009 | CONTRIBUTING.md | 沉淀测试/审计规范与验证命令 |
 
@@ -42,7 +42,7 @@
 | B-002 | 安全测试落地（解包回归、shell_quote、i18n 对齐、ssh_config 边界） | ✅ 已落地（新增 30 项测试） |
 | B-003 | beta.2 审计 4 项未验证关闭 | ✅ ① CI/Release 托管验证：v1.0.0 tag 发布全流程通过；⏳ ② 非生产 Linux SSH/SFTP 主机复核权限/上传/删除/静默断线恢复；③ 远程编辑冲突/结果未知/断线保留内容复核；④ 真实 R2 上传/下载（需测试账户，不阻塞若提供不了） |
 | B-004 | Windows `WM_ENDSESSION`（系统关机时托盘应用不保存状态） | ⏳ 需文档化降级方案（发布说明中明示）；代码支持列 backlog |
-| B-005 | 易用性关键路径实测：Linux 托盘左键无响应、GNOME Wayland 最小化被忽略 | ⏳ 发布说明中明示；UI 补偿（"隐藏"代替"最小化"）列 backlog |
+| B-005 | 易用性关键路径实测：Linux 托盘左键无响应、GNOME Wayland 最小化被忽略 | ✅ Linux 托盘左键激活/恢复已修复并在 Niri/DMS 实测；⏳ GNOME Wayland 最小化被忽略：发布说明中明示，UI 补偿（"隐藏"代替"最小化"）列 backlog |
 
 ### 3.2 重要级
 

@@ -459,6 +459,7 @@ fn open_detached_document_window(
             size(px(980.), px(720.)),
             cx,
         ))),
+        app_id: Some("jshell-document".to_string()),
         ..WindowOptions::default()
     };
     #[cfg(not(target_os = "macos"))]

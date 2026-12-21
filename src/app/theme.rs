@@ -2,6 +2,9 @@ use anyhow::{Context as _, Result};
 use gpui::{App, Context, Font, Hsla, Rgba, SharedString, TextRun, Window, black, px};
 use gpui_component::{ActiveTheme as _, Theme, ThemeMode, ThemeRegistry};
 
+#[cfg(target_os = "linux")]
+use std::time::Duration;
+
 use crate::{
     Ashell,
     app::constants::terminal_cell_width_from_measurement,
@@ -115,6 +118,66 @@ pub(crate) fn configured_theme_mode(mode: &str) -> ThemeMode {
     }
 }
 
+#[cfg(target_os = "linux")]
+fn theme_mode_from_portal_color_scheme(scheme: u32) -> Option<ThemeMode> {
+    match scheme {
+        1 => Some(ThemeMode::Dark),
+        2 => Some(ThemeMode::Light),
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn color_scheme_from_value(value: &zbus::zvariant::Value<'_>) -> Option<u32> {
+    match value {
+        zbus::zvariant::Value::U32(scheme) => Some(*scheme),
+        zbus::zvariant::Value::Value(inner) => color_scheme_from_value(inner),
+        _ => None,
+    }
+}
+
+/// Read the desktop portal colour scheme synchronously with a short timeout.
+/// GPUI also subscribes to portal changes, but its Wayland appearance starts as
+/// Light and is only updated asynchronously after the window is created. Reading
+/// the initial value here lets the first frame use the user's dark theme.
+#[cfg(target_os = "linux")]
+fn read_portal_color_scheme() -> Option<u32> {
+    let connection = zbus::blocking::Connection::session().ok()?;
+    let reply = connection
+        .call_method(
+            Some("org.freedesktop.portal.Desktop"),
+            "/org/freedesktop/portal/desktop",
+            Some("org.freedesktop.portal.Settings"),
+            "Read",
+            &("org.freedesktop.appearance", "color-scheme"),
+        )
+        .ok()?;
+    let value: zbus::zvariant::OwnedValue = reply.body().deserialize().ok()?;
+    color_scheme_from_value(&value)
+}
+
+#[cfg(target_os = "linux")]
+fn detect_system_theme_mode() -> Option<ThemeMode> {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    std::thread::Builder::new()
+        .name("jshell-portal-theme".to_string())
+        .spawn(move || {
+            let _ = tx.send(read_portal_color_scheme());
+        })
+        .ok()?;
+
+    rx.recv_timeout(Duration::from_millis(150))
+        .ok()
+        .flatten()
+        .and_then(theme_mode_from_portal_color_scheme)
+        .or_else(|| {
+            std::env::var("GTK_THEME")
+                .ok()
+                .filter(|theme| theme.to_ascii_lowercase().contains("dark"))
+                .map(|_| ThemeMode::Dark)
+        })
+}
+
 /// Install the application theme definitions before a window is created.
 ///
 /// GPUI Component starts with its built-in light theme. Installing the
@@ -153,9 +216,9 @@ fn install_theme_preferences(
 }
 
 /// Prepare the persisted theme before `App::open_window` exposes a native
-/// window. System-following mode is intentionally resolved later from the
-/// window's concrete appearance, which is more reliable on Linux than the
-/// application-wide appearance during platform startup.
+/// window. On Linux, system-following mode is resolved synchronously from the
+/// desktop portal so the first frame is already dark on dark desktops instead
+/// of flashing the default light theme.
 pub(crate) fn prepare_startup_theme(config: &ConfigStore, cx: &mut App) {
     let installed_fonts = cx.text_system().all_font_names();
     let terminal_font_family =
@@ -169,7 +232,13 @@ pub(crate) fn prepare_startup_theme(config: &ConfigStore, cx: &mut App) {
         cx,
     );
 
-    if !config.follow_system_theme() {
+    if config.follow_system_theme() {
+        #[cfg(target_os = "linux")]
+        {
+            let mode = detect_system_theme_mode().unwrap_or(ThemeMode::Light);
+            Theme::change(mode, None, cx);
+        }
+    } else {
         Theme::change(configured_theme_mode(config.theme_mode()), None, cx);
     }
 }
@@ -404,6 +473,23 @@ mod tests {
         assert_eq!(configured_theme_mode("dark"), ThemeMode::Dark);
         assert_eq!(configured_theme_mode(""), ThemeMode::Light);
         assert_eq!(configured_theme_mode("unexpected"), ThemeMode::Light);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn portal_color_scheme_maps_to_theme_mode() {
+        assert_eq!(
+            theme_mode_from_portal_color_scheme(1),
+            Some(ThemeMode::Dark)
+        );
+        assert_eq!(
+            theme_mode_from_portal_color_scheme(2),
+            Some(ThemeMode::Light)
+        );
+        assert_eq!(theme_mode_from_portal_color_scheme(0), None);
+
+        let nested = zbus::zvariant::Value::Value(Box::new(zbus::zvariant::Value::U32(1)));
+        assert_eq!(color_scheme_from_value(&nested), Some(1));
     }
 
     #[test]

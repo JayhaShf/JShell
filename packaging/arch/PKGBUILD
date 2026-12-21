@@ -13,7 +13,6 @@ depends=(
   'libxkbcommon-x11'
   'mesa'
   'wayland'
-  'libayatana-appindicator'
 )
 makedepends=(
   'clang'

@@ -3,35 +3,33 @@ use std::sync::{
     mpsc::{self, Receiver, Sender},
 };
 
-#[cfg(target_os = "linux")]
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
-};
-
 use rust_i18n::t;
-use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem};
-use tray_icon::{Icon, TrayIconBuilder};
 
 #[cfg(not(target_os = "linux"))]
-use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconEvent};
+use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem};
+#[cfg(not(target_os = "linux"))]
+use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+
+#[cfg(target_os = "linux")]
+use ksni::blocking::TrayMethods as _;
 
 pub(crate) enum TrayRequest {
     ToggleWindow,
     /// Always restore/activate the window, regardless of how it was minimized.
-    #[cfg_attr(target_os = "linux", allow(dead_code))]
     ShowWindow,
     Quit,
 }
 
+#[cfg(not(target_os = "linux"))]
 const TOGGLE_WINDOW_ID: &str = "tray-toggle-window";
+#[cfg(not(target_os = "linux"))]
 const QUIT_ID: &str = "tray-quit";
 
-/// `muda`'s global event handler can only be installed once per process, so
-/// requests are forwarded through a swappable sender that is replaced each
+/// Requests are forwarded through a swappable sender that is replaced each
 /// time the tray is recreated.
 static REQUEST_TX: Mutex<Option<Sender<TrayRequest>>> = Mutex::new(None);
 
+#[cfg(not(target_os = "linux"))]
 fn install_global_handlers() {
     use std::sync::Once;
     static INSTALLED: Once = Once::new();
@@ -48,7 +46,6 @@ fn install_global_handlers() {
                 send_request(request);
             }
         }));
-        #[cfg(not(target_os = "linux"))]
         TrayIconEvent::set_event_handler(Some(|event: TrayIconEvent| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
@@ -80,6 +77,7 @@ fn clear_request_tx() {
     *REQUEST_TX.lock().unwrap_or_else(|error| error.into_inner()) = None;
 }
 
+#[cfg(not(target_os = "linux"))]
 fn build_menu() -> anyhow::Result<Menu> {
     let toggle_item = MenuItem::with_id(
         MenuId::new(TOGGLE_WINDOW_ID),
@@ -95,6 +93,7 @@ fn build_menu() -> anyhow::Result<Menu> {
     Ok(menu)
 }
 
+#[cfg(not(target_os = "linux"))]
 fn load_tray_icon() -> anyhow::Result<Icon> {
     let image = image::load_from_memory(include_bytes!("../../assets/icons/jshell.png"))
         .map_err(|error| anyhow::anyhow!("failed to decode tray icon: {error}"))?
@@ -104,20 +103,36 @@ fn load_tray_icon() -> anyhow::Result<Icon> {
         .map_err(|error| anyhow::anyhow!("failed to build tray icon: {error}"))
 }
 
+#[cfg(target_os = "linux")]
+fn load_linux_tray_icon() -> anyhow::Result<Vec<ksni::Icon>> {
+    let image = image::load_from_memory(include_bytes!("../../assets/icons/jshell.png"))
+        .map_err(|error| anyhow::anyhow!("failed to decode tray icon: {error}"))?
+        .into_rgba8();
+    let (width, height) = image.dimensions();
+    let mut data = image.into_raw();
+    // StatusNotifierItem icon pixmaps are ARGB32 in network byte order.
+    for pixel in data.chunks_exact_mut(4) {
+        pixel.rotate_right(1);
+    }
+    Ok(vec![ksni::Icon {
+        width: width as i32,
+        height: height as i32,
+        data,
+    }])
+}
+
 /// Owns the platform tray icon and delivers user requests through a channel
 /// that the main event pump drains on the UI thread.
 pub(crate) struct TrayController {
     #[cfg(not(target_os = "linux"))]
     _icon: TrayIcon,
+    #[cfg(target_os = "linux")]
+    _handle: ksni::blocking::Handle<LinuxTray>,
     rx: Receiver<TrayRequest>,
-    #[cfg(target_os = "linux")]
-    shutdown: Arc<AtomicBool>,
-    #[cfg(target_os = "linux")]
-    _thread: Option<std::thread::JoinHandle<()>>,
 }
 
+#[cfg(not(target_os = "linux"))]
 impl TrayController {
-    #[cfg(not(target_os = "linux"))]
     pub(crate) fn new() -> anyhow::Result<Self> {
         install_global_handlers();
         let (tx, rx) = mpsc::channel();
@@ -132,75 +147,88 @@ impl TrayController {
         Ok(Self { _icon: icon, rx })
     }
 
-    /// On Linux the tray icon must live on the thread that pumps the GTK event
-    /// loop, so it is created and owned by a dedicated thread.
-    #[cfg(target_os = "linux")]
+    pub(crate) fn try_recv(&self) -> Option<TrayRequest> {
+        self.rx.try_recv().ok()
+    }
+}
+
+#[cfg(target_os = "linux")]
+struct LinuxTray {
+    icons: Vec<ksni::Icon>,
+}
+
+#[cfg(target_os = "linux")]
+impl ksni::Tray for LinuxTray {
+    fn id(&self) -> String {
+        "jshell".to_string()
+    }
+
+    fn title(&self) -> String {
+        "JShell".to_string()
+    }
+
+    fn icon_pixmap(&self) -> Vec<ksni::Icon> {
+        self.icons.clone()
+    }
+
+    fn tool_tip(&self) -> ksni::ToolTip {
+        ksni::ToolTip {
+            title: "JShell".to_string(),
+            ..Default::default()
+        }
+    }
+
+    fn activate(&mut self, _x: i32, _y: i32) {
+        if ksni::current_xdg_activation_token().is_some() {
+            tracing::debug!("tray activation included an XDG activation token");
+        }
+        // Left-click activation always restores the main window. The old
+        // libappindicator backend did not implement StatusNotifierItem.Activate,
+        // so hosts such as DankMaterialShell/Quickshell treated clicks as no-ops.
+        send_request(TrayRequest::ShowWindow);
+    }
+
+    fn secondary_activate(&mut self, _x: i32, _y: i32) {
+        send_request(TrayRequest::ShowWindow);
+    }
+
+    fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
+        use ksni::menu::{MenuItem, StandardItem};
+        vec![
+            StandardItem {
+                label: t!("tray_toggle_window").to_string(),
+                activate: Box::new(|_: &mut Self| send_request(TrayRequest::ToggleWindow)),
+                ..Default::default()
+            }
+            .into(),
+            MenuItem::Separator,
+            StandardItem {
+                label: t!("tray_quit").to_string(),
+                activate: Box::new(|_: &mut Self| send_request(TrayRequest::Quit)),
+                ..Default::default()
+            }
+            .into(),
+        ]
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl TrayController {
+    /// On Linux the tray is a StatusNotifierItem served over the session bus.
+    /// Using ksni instead of libappindicator gives us a real Activate handler
+    /// (left click) in addition to the DBusMenu.
     pub(crate) fn new() -> anyhow::Result<Self> {
-        install_global_handlers();
         let (tx, rx) = mpsc::channel();
         set_request_tx(tx);
-        let icon = load_tray_icon()?;
-        let (ready_tx, ready_rx) = mpsc::channel();
-        let shutdown = Arc::new(AtomicBool::new(false));
-        let thread_shutdown = shutdown.clone();
-        let thread = std::thread::Builder::new()
-            .name("jshell-tray".to_string())
-            .spawn(move || {
-                if !gtk::is_initialized()
-                    && let Err(error) = gtk::init()
-                {
-                    let _ = ready_tx.send(Err(anyhow::anyhow!(
-                        "failed to initialize GTK for the system tray: {error}"
-                    )));
-                    return;
-                }
-                let menu = match build_menu() {
-                    Ok(menu) => menu,
-                    Err(error) => {
-                        let _ = ready_tx.send(Err(error));
-                        return;
-                    }
-                };
-                let icon = match TrayIconBuilder::new()
-                    .with_icon(icon)
-                    .with_tooltip("JShell")
-                    .with_menu(Box::new(menu))
-                    .build()
-                {
-                    Ok(icon) => icon,
-                    Err(error) => {
-                        let _ = ready_tx.send(Err(anyhow::anyhow!(
-                            "failed to create system tray icon: {error}"
-                        )));
-                        return;
-                    }
-                };
-                let _ = ready_tx.send(Ok(()));
-                // Pump the thread's main context so both GTK and D-Bus sources
-                // are processed: the StatusNotifier registration and menu events
-                // are delivered over D-Bus, which `gtk::events_pending()` ignores.
-                //
-                // Poll instead of blocking because the events may arrive on a context
-                // other than `MainContext::default()`. Sleep longer when the previous
-                // iteration dispatched nothing: an idle tray wakes the CPU ~20 times per
-                // second instead of ~125, while an active menu still gets 8 ms latency.
-                let main_context = gtk::glib::MainContext::default();
-                while !thread_shutdown.load(Ordering::Relaxed) {
-                    let interval = linux_tray_poll_interval(main_context.iteration(false));
-                    std::thread::sleep(std::time::Duration::from_millis(interval));
-                }
-                drop(icon);
-            })
-            .map_err(|error| anyhow::anyhow!("failed to spawn tray thread: {error}"))?;
-
-        ready_rx
-            .recv()
-            .map_err(|_| anyhow::anyhow!("tray thread exited before creating the icon"))??;
-
+        let tray = LinuxTray {
+            icons: load_linux_tray_icon()?,
+        };
+        let handle = tray.spawn().map_err(|error| {
+            anyhow::anyhow!("failed to create StatusNotifierItem tray icon: {error}")
+        })?;
         Ok(Self {
+            _handle: handle,
             rx,
-            shutdown,
-            _thread: Some(thread),
         })
     }
 
@@ -209,24 +237,12 @@ impl TrayController {
     }
 }
 
-/// Poll interval for the Linux tray pump: stay responsive for a few milliseconds after
-/// dispatching events, then back off while the tray is idle.
-///
-/// Compiled for tests on every platform so the backoff stays covered where GTK is absent.
-#[cfg(any(target_os = "linux", test))]
-fn linux_tray_poll_interval(dispatched_events: bool) -> u64 {
-    if dispatched_events { 8 } else { 50 }
-}
-
 impl Drop for TrayController {
     fn drop(&mut self) {
         clear_request_tx();
         #[cfg(target_os = "linux")]
-        {
-            self.shutdown.store(true, Ordering::Relaxed);
-            if let Some(thread) = self._thread.take() {
-                let _ = thread.join();
-            }
+        if !self._handle.is_closed() {
+            self._handle.shutdown().wait();
         }
     }
 }
@@ -235,13 +251,14 @@ impl Drop for TrayController {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "linux")]
     #[test]
-    fn idle_tray_polling_backs_off_but_stays_responsive() {
-        assert_eq!(linux_tray_poll_interval(true), 8);
-        assert_eq!(linux_tray_poll_interval(false), 50);
-        assert!(
-            linux_tray_poll_interval(false) > linux_tray_poll_interval(true),
-            "an idle tray must poll more slowly than one that just dispatched events"
-        );
+    fn linux_tray_activation_requests_show_window() {
+        let (tx, rx) = mpsc::channel();
+        set_request_tx(tx);
+        let mut tray = LinuxTray { icons: Vec::new() };
+        ksni::Tray::activate(&mut tray, 0, 0);
+        assert!(matches!(rx.try_recv(), Ok(TrayRequest::ShowWindow)));
+        clear_request_tx();
     }
 }
