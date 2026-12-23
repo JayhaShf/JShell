@@ -1,12 +1,12 @@
 # cargo-audit 豁免配置（CI 使用 `cargo audit --deny warnings --file Cargo.lock`）。
 #
-# 当前锁文件包含若干「unmaintained」「yanked」和 1 条「unsound」警告级告警。
 # GTK3/glib 依赖链仍保留在 Cargo.lock 的跨平台托盘/menu 依赖图中，cargo audit
 # 检查整个锁文件所以继续豁免；Linux 构建的托盘已迁移到 ksni，不再编译或链接该链。
-# 其余告警来自 D-Bus 拼装 crate 及构建期宏传递依赖；glib 0.18 的 VariantStrIter
+# 其余历史警告来自 D-Bus 拼装 crate 及构建期宏传递依赖；glib 0.18 的 VariantStrIter
 # 未定义行为问题当前代码未直接调用受影响方法。详见 AUDIT_REPORT 第 5 节。
 #
-# 当前无已知 vulnerability 告警；任何未列入下方清单的新安全告警
+# 2026-12 依赖刷新后剩余 2 条 vulnerability 和 1 条 unmaintained 警告均被上游
+# fork 的精确版本固定阻塞，详见下方逐条说明；任何未列入下方清单的新告警
 # 仍会被 CI 拦截。
 
 [advisories]
@@ -32,5 +32,15 @@ ignore = [
     "RUSTSEC-2026-0370", # zvariant
     "RUSTSEC-2026-0371", # zbus_names
     "RUSTSEC-2026-0372", # zvariant_derive
+    # russh 0.60.3 fork 将 crypto-bigint 固定为 `=0.7.0-rc.28`，升级需同步升级
+    # russh/ssh-key 整条 fork 依赖栈；当前用于 SSH 密钥运算，作为残余风险记录。
+    "RUSTSEC-2026-0387", # crypto-bigint
+    # russh 0.60.3 fork 固定 ed25519-dalek `=3.0.0-pre.6`，间接固定
+    # curve25519-dalek `=5.0.0-pre.6`。该漏洞仅影响 AVX-512 后端，本项目与 CI
+    # 在稳定版 Rust 上使用默认后端，不启用 unstable_avx512；仍待上游更新后移除。
+    "RUSTSEC-2026-0620", # curve25519-dalek
+    # chrono 全版本停止维护，当前仅用于日志时间、S3 签名时间与 RFC3339 时间戳；
+    # gpui、russh 等传递依赖也使用 chrono，迁移前作为残余风险记录。
+    "RUSTSEC-2026-0543", # chrono
 ]
 
