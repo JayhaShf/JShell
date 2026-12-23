@@ -2,7 +2,7 @@
 
 # JShell
 
-JShell is a Rust and GPUI desktop terminal workspace for local terminals, SSH sessions, SFTP file management, and remote text editing. The current source version is `1.0.1`; the UI follows the system language by default and can be changed in settings, while Chinese remains the default documentation entry.
+JShell is a Rust and GPUI desktop terminal workspace for local terminals, SSH sessions, SFTP file management, and remote text editing. The current source version is `1.0.2`; the UI follows the system language by default and can be changed in settings, while Chinese remains the default documentation entry.
 
 ![JShell workspace](assets/screenshots/compact-workspace.png)
 
@@ -39,9 +39,9 @@ Use the Linux install script to install the latest Release (user-level under `~/
 ```bash
 ./scripts/install-linux.sh                  # latest release into ~/.local
 ./scripts/install-linux.sh --system         # install into /usr/local (uses sudo if needed)
-./scripts/install-linux.sh --version v1.0.1 # install a specific release tag
+./scripts/install-linux.sh --version v1.0.2 # install a specific release tag
 ./scripts/install-linux.sh --install-deps   # install missing runtime packages via pacman/apt/dnf/zypper
-./scripts/install-linux.sh --archive ./jshell-v1.0.1-linux-x86_64.tar.gz
+./scripts/install-linux.sh --archive ./jshell-v1.0.2-linux-x86_64.tar.gz
 ./scripts/install-linux.sh --build          # build this checkout and install
 ./scripts/install-linux.sh --help           # list all options
 ```

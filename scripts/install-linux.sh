@@ -59,7 +59,7 @@ Install JShell on Linux from the latest GitHub Release, a local release
 archive, or a local source checkout.
 
 Source options:
-  --version <TAG|latest>   Release tag to install, e.g. v1.0.1 (default: latest)
+  --version <TAG|latest>   Release tag to install, e.g. v1.0.2 (default: latest)
   --archive <FILE>         Install from a local release tarball
   --checksum <FILE>        SHA256SUMS file for --archive
                            (defaults to a sibling SHA256SUMS when present)
@@ -603,7 +603,7 @@ case "$MODE" in
         elif [[ "$VERSION_SPEC" =~ ^[0-9][0-9A-Za-z._-]*$ ]]; then
             TAG="v$VERSION_SPEC"
         else
-            die "invalid version '$VERSION_SPEC' (expected e.g. v1.0.1 or 1.0.1)"
+            die "invalid version '$VERSION_SPEC' (expected e.g. v1.0.2 or 1.0.2)"
         fi
         ASSET_TAG="$TAG"
         RELEASE_URL="${RELEASE_BASE}/${TAG}/jshell-${TAG}-linux-x86_64.tar.gz"

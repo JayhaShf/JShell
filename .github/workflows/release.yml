@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
           repository: RustSec/advisory-db
-          ref: 2f08fbb85332687b721f2f22706d07448369451b
+          ref: 6c06395c4661f1b5e775137d274fe4a5b7bab578
           path: .rustsec-advisory-db
           persist-credentials: false
 

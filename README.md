@@ -2,7 +2,7 @@
 
 # JShell
 
-JShell 是一个使用 Rust、GPUI 与 `alacritty_terminal` 构建的桌面终端工作区，面向需要同时管理本地终端、SSH 会话、SFTP 文件和远程文本的用户。当前源码版本为 `1.0.1`；界面语言默认跟随系统，也可在设置中切换，项目默认文档入口为中文。
+JShell 是一个使用 Rust、GPUI 与 `alacritty_terminal` 构建的桌面终端工作区，面向需要同时管理本地终端、SSH 会话、SFTP 文件和远程文本的用户。当前源码版本为 `1.0.2`；界面语言默认跟随系统，也可在设置中切换，项目默认文档入口为中文。
 
 ![JShell 工作区预览](assets/screenshots/compact-workspace.png)
 
@@ -60,9 +60,9 @@ Linux 可直接使用安装脚本安装最新 Release（默认用户级安装到
 ```bash
 ./scripts/install-linux.sh                  # 最新版，安装到 ~/.local
 ./scripts/install-linux.sh --system         # 安装到 /usr/local（必要时使用 sudo）
-./scripts/install-linux.sh --version v1.0.1 # 指定 Release 版本
+./scripts/install-linux.sh --version v1.0.2 # 指定 Release 版本
 ./scripts/install-linux.sh --install-deps   # 缺失运行库时调用 pacman/apt/dnf/zypper 安装
-./scripts/install-linux.sh --archive ./jshell-v1.0.1-linux-x86_64.tar.gz
+./scripts/install-linux.sh --archive ./jshell-v1.0.2-linux-x86_64.tar.gz
 ./scripts/install-linux.sh --build          # 从当前源码构建并安装
 ./scripts/install-linux.sh --help           # 查看全部参数
 ```
