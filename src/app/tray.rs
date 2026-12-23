@@ -111,7 +111,7 @@ fn load_linux_tray_icon() -> anyhow::Result<Vec<ksni::Icon>> {
     let (width, height) = image.dimensions();
     let mut data = image.into_raw();
     // StatusNotifierItem icon pixmaps are ARGB32 in network byte order.
-    for pixel in data.chunks_exact_mut(4) {
+    for pixel in data.as_chunks_mut::<4>().0 {
         pixel.rotate_right(1);
     }
     Ok(vec![ksni::Icon {
